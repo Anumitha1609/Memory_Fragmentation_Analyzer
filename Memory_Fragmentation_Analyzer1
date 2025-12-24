@@ -1,0 +1,146 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+struct MemoryBlock {
+    int size;
+    int allocated;   
+    struct MemoryBlock *prev;
+    struct MemoryBlock *next;
+};
+
+struct MemoryBlock *head = NULL;
+
+void createBlock(int size, int status) {
+    struct MemoryBlock *newBlock =
+        (struct MemoryBlock *)malloc(sizeof(struct MemoryBlock));
+
+    newBlock->size = size;
+    newBlock->allocated = status;
+    newBlock->next = NULL;
+    newBlock->prev = NULL;
+
+    if (head == NULL) {
+        head = newBlock;
+    } else {
+        struct MemoryBlock *temp = head;
+        while (temp->next != NULL)
+            temp = temp->next;
+
+        temp->next = newBlock;
+        newBlock->prev = temp;
+    }
+}
+
+void displayMemory() {
+    struct MemoryBlock *temp = head;
+
+    printf("\nMemory Blocks:\n");
+    printf("------------------------------\n");
+    while (temp != NULL) {
+        printf("[ Size: %d | %s ] <-> ",
+               temp->size,
+               temp->allocated ? "Allocated" : "Free");
+        temp = temp->next;
+    }
+    printf("NULL\n");
+}
+
+void allocateBlock(int size) {
+    struct MemoryBlock *temp = head;
+
+    while (temp != NULL) {
+        if (temp->allocated == 0 && temp->size >= size) {
+            temp->allocated = 1;
+            printf("Memory of size %d allocated.\n", size);
+            return;
+        }
+        temp = temp->next;
+    }
+    printf("No suitable free block found!\n");
+}
+
+void freeBlock() {
+    int pos, i = 1;
+    struct MemoryBlock *temp = head;
+
+    printf("Enter block number to free: ");
+    scanf("%d", &pos);
+
+    while (temp != NULL && i < pos) {
+        temp = temp->next;
+        i++;
+    }
+
+    if (temp == NULL) {
+        printf("Invalid block number!\n");
+        return;
+    }
+
+    temp->allocated = 0;
+    printf("Block %d freed.\n", pos);
+}
+
+void analyzeFragmentation() {
+    struct MemoryBlock *temp = head;
+    int fragments = 0;
+    int freeFound = 0;
+
+    while (temp != NULL) {
+        if (temp->allocated == 0) {
+            if (!freeFound) {
+                fragments++;
+                freeFound = 1;
+            }
+        } else {
+            freeFound = 0;
+        }
+        temp = temp->next;
+    }
+
+    printf("\nTotal Free Fragments: %d\n", fragments);
+}
+
+int main() {
+    int choice, size;
+
+    createBlock(100, 1);
+    createBlock(200, 0);
+    createBlock(150, 1);
+    createBlock(300, 0);
+    createBlock(250, 1);
+
+    do {
+        printf("\n===== MEMORY FRAGMENTATION ANALYZER =====");
+        printf("\n1. Display Memory");
+        printf("\n2. Allocate Memory");
+        printf("\n3. Free Memory");
+        printf("\n4. Analyze Fragmentation");
+        printf("\n5. Exit");
+        printf("\nEnter choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+        case 1:
+            displayMemory();
+            break;
+        case 2:
+            printf("Enter size to allocate: ");
+            scanf("%d", &size);
+            allocateBlock(size);
+            break;
+        case 3:
+            freeBlock();
+            break;
+        case 4:
+            analyzeFragmentation();
+            break;
+        case 5:
+            printf("Exiting...\n");
+            break;
+        default:
+            printf("Invalid choice!\n");
+        }
+    } while (choice != 5);
+
+    return 0;
+}
